@@ -1,7 +1,7 @@
-import { Schema, model, Document } from "mongoose";
+import { Schema, model, Document, Types } from "mongoose";
 import bcrypt from "bcrypt";
 
-export interface IUser extends Document {
+export interface IUser extends Document<Types.ObjectId> {
   name: string;
   email: string;
   password: string;
@@ -27,14 +27,13 @@ const userSchema = new Schema<IUser>({
  * Middleware de Mongoose que se ejecuta antes de guardar un documento de usuario.
  * Si la contraseña ha sido modificada, se genera un hash de la contraseña.
  */
-userSchema.pre("save", async function (next) {
+userSchema.pre("save", async function () {
   const user = this;
-  if (!user.isModified("password")) return next();
+  if (!user.isModified("password")) return;
 
   const salt = await bcrypt.genSalt(10);
   const hash = await bcrypt.hash(user.password, salt);
   user.password = hash;
-  next();
 });
 
 /**

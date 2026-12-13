@@ -9,7 +9,7 @@ import jwt from "jsonwebtoken";
  */
 function createToken(user: IUser): string {
   return jwt.sign(
-    { id: user.id, email: user.email },
+    { id: user._id.toString(), email: user.email },
     process.env.JWT_SECRET as string,
     {
       expiresIn: 86400, // El token expira en 24 horas.
@@ -45,10 +45,11 @@ export const singUp = async (
 
     const newUser = new User({ name, email, password });
     await newUser.save();
+    const { password: _passwordHash, ...publicUser } = newUser.toObject();
 
     res
       .status(201)
-      .json({ msg: `User registered successfully`, user: newUser });
+      .json({ msg: `User registered successfully`, user: publicUser });
   } catch (error) {
     next(error);
   }
@@ -82,7 +83,7 @@ export const signIn = async (
 
     const isMatch = await user.comparePassword(password);
     if (isMatch) {
-      const payload = {name: user.name, email: user.email, sub: user.id}
+      const payload = {name: user.name, email: user.email, sub: user._id.toString()}
       res.status(200).json({ payload, access_token: createToken(user) });
     } else {
       res.status(400).json({ msg: "The email or password is incorrect" });
